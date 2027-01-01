@@ -24,6 +24,7 @@ input[type=text],input[type=date]{font:inherit;width:100%;min-height:44px;margin
 input.bad{border-color:var(--warn);border-width:2px}.chk{display:flex;gap:10px;align-items:center;min-height:44px;color:var(--ink);font-size:1rem}.chk input{width:22px;height:22px;accent-color:var(--acc)}
 .mh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:16px 0 4px}.mh:first-child{margin-top:4px}.mh .mut{font-weight:400}
 .pick{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 6px;background:var(--soft);border-radius:8px;padding:8px 12px;margin:4px 0 6px}.pick>span{flex-basis:100%;font-size:.88rem;color:var(--mut)}.pick b{display:block;font-size:1.15rem;line-height:1.2}.pick i{font-style:normal;font-size:.88rem;color:var(--mut)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 12px}.seg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--on)}
 .prev{display:block;color:var(--acc);font-size:.88rem;font-weight:600}.kg{display:inline-flex;align-items:center;gap:6px}.kg input[type=text]{width:72px;margin:0;text-align:right}
 .st{margin-top:14px}.l3{grid-template-columns:1fr 1fr 1.1fr;margin-top:4px}.rm span{font-size:.88rem;color:var(--mut);display:block}.rm output{display:flex;align-items:center;min-height:44px;margin-top:4px;padding:0 10px;border-radius:8px;background:var(--soft);font-weight:700;font-size:1.1rem;white-space:nowrap}
 .big{font-size:1.9rem;font-weight:700;line-height:1.15}.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.row3 b{display:block;font-size:1.35rem}
@@ -48,10 +49,10 @@ const SWIM=["10 x 100 m, 30 sn dinlen (1000 m)","6 x 200 m, 30 sn dinlen (1200 m
 const DAY=["Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi","Pazar"];
 const num=(v,a,b)=>{v=typeof v==="number"?v:parseFloat(String(v??"").trim().replace(",","."));return isFinite(v)&&v>=a&&v<=b?v:null};
 const isD=s=>/^\d{4}-\d\d-\d\d$/.test(s)&&!isNaN(new Date(s+"T12:00"));
-function clean(o){o=o&&typeof o==="object"?o:{};const s={start:isD(o.start)?o.start:"2026-12-28",base:{},log:{},as:{},rep:{},w:{},w0:num(o.w0,30,300),goal:num(o.goal,30,300),swim2:!!o.swim2};
+function clean(o){o=o&&typeof o==="object"?o:{};const s={start:isD(o.start)?o.start:"2026-12-28",base:{},log:{},as:{},c:{},w:{},w0:num(o.w0,30,300),goal:num(o.goal,30,300),swim2:!!o.swim2};
  const st=x=>({kg:num(x?.kg,0,500),r:num(x?.r,0,20)});
  for(const k in L)s.base[k]=st(o.base?.[k]);
- for(let i=1;i<=N;i++){s.log[i]={};s.as[i]={};for(const k in AS)s.as[i][k]=num(o.as?.[i]?.[k],0,500);for(const k in L)s.log[i][k]=st(o.log?.[i]?.[k]);for(const d of[1,2]){const v=o.rep?.[i+"-"+d];if(v)s.rep[i+"-"+d]=v===2?2:1}}
+ for(let i=1;i<=N;i++){s.log[i]={};s.as[i]={};for(const k in AS)s.as[i][k]=num(o.as?.[i]?.[k],0,500);for(const k in L)s.log[i][k]=st(o.log?.[i]?.[k]);for(const d of[1,2,3]){const q=i+"-"+d,v=o.c?.[q],e=o.c?null:d===1?o.rep?.[i+"-1"]:d===3?o.rep?.[i+"-2"]:null,z={};if(v?.t==="r"||v?.t==="s")z.t=v.t;if(v?.x)z.x=1;if(e===2)z.t="s";else if(e)z.x=1;if(z.t||z.x)s.c[q]=z}}
  for(const d in o.w||{})if(isD(d)){const v=num(o.w[d],30,300);if(v)s.w[d]=v}return s}
 let ok=true,S;try{S=clean(JSON.parse(localStorage.getItem(KEY)))}catch(e){S=clean();try{localStorage.setItem(KEY+"-t","1")}catch(_){ok=false}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));ok=true}catch(e){ok=false}};
@@ -64,8 +65,9 @@ const today=()=>iso(new Date()),curW=()=>Math.max(1,Math.min(N,Math.floor(diff(t
 const e1=x=>x.kg==null||x.r==null?null:x.r<1?0:x.r===1?x.kg:x.kg*(1+x.r/30);
 const rnd=x=>Math.max(20,Math.round(x/2.5)*2.5),cy=w=>(w-1)%4;
 function tms(k){const b=e1(S.base[k]),a=[null];let t=b?b*.9:null;for(let w=1;w<=N;w++){a[w]=t;const c=cy(w),e=e1(S.log[w][k]);if(t!=null&&c<3&&e!=null){const q=PCT[c][2],need=e1({kg:rnd(t*q[0]),r:q[1]});t=e<need-.001?t*.95:Math.min(t+INC[k],Math.max(t,e*.9))}}return a}
-function runs(w){let n=1,a,b;for(let i=1;i<=w;i++){a=n;b=Math.min(28,a+(S.rep[i+"-1"]?0:1));n=Math.min(28,b+(S.rep[i+"-2"]?0:1))}return[a,b]}
-const swim=w=>SWIM[Math.min(6,Math.floor((w-1)/2))];
+// Salı, perşembe, cumartesi: r = koşu, s = yüzme; x = yapılmadı, plan ilerlemez
+const DEF={1:"r",2:"s",3:"r"};
+function cardio(w){let n=1,s=0,o;for(let i=1;i<=w;i++){o=[1,2,3].map(d=>{const c=S.c[i+"-"+d]||{},t=c.t||DEF[d],z={d,t,x:!!c.x,n,s:SWIM[Math.min(6,Math.floor(s/2))],s1:s<4};if(!c.x){if(t==="r")n=Math.min(28,n+1);else s++}return z})}return o}
 let tab="p",W=curW();
 const inp=(key,v,lab,mode="decimal")=>`<label>${lab}<input type="text" inputmode="${mode}" autocomplete="off" data-k="${key}" value="${v==null?"":f(v,2)}"></label>`;
 const rm=x=>{const e=e1(x);return e?f(e)+" kg":"–"};
@@ -76,8 +78,9 @@ function lift(k){const t=tms(k)[W],c=cy(W),s5=k==="dl"?3:5;if(t==null)return`<p 
 const prev=k=>{for(let w=W-1;w>0;w--)if(S.as[w][k]!=null)return`${w===W-1?"Geçen hafta":"Hafta "+w}: ${f(S.as[w][k],2)} kg`;return""};
 const tbl=(ks,as)=>{const rows=ks.map(lift),bad=rows.filter(x=>x.startsWith("<p")).join("");return bad+`<table><tr><th>Hareket</th><th class="n">Kilo</th><th class="n">Set x tekrar</th></tr>${rows.filter(x=>!x.startsWith("<p")).join("")}${as.map(a=>`<tr><td>${AS[a[0]]}<span class="prev">${prev(a[0])}</span></td><td class="n"><span class="kg"><input type="text" inputmode="decimal" autocomplete="off" aria-label="${AS[a[0]]} kilo" data-k="as.${W}.${a[0]}" value="${f(S.as[W][a[0]],2)}">kg</span></td><td class="n">${a[1]}</td></tr>`).join("")}</table>`+(cy(W)<3?ks.map(k=>{const x=S.log[W][k],e=e1(x),t=tms(k),q=PCT[cy(W)][2];let m="";if(e!=null&&t[W]!=null)m=`<p class="mut">${e<e1({kg:rnd(t[W]*q[0]),r:q[1]})-.001?"Hedef bu kez kaçtı, sonraki hafta biraz hafifliyor.":"Hedef tamam!"}</p>`;return setRow(`log.${W}.${k}`,x,L[k]+" rekor seti")+m}).join(""):"")};
 const su=k=>{const t=tms(k)[W],q=PCT[cy(W)][2];return t==null?"kilonu yaz":`${f(rnd(t*q[0]))} kg x ${q[1]}${cy(W)<3?"+":""}`};
-function prog(){const[a,b]=runs(W),rn=(n,d)=>`<p>5 dk tempolu yürüyüş</p><p><b>${RUN[n-1]}</b></p><p>5 dk yavaş yürüyüş</p><p><b>Hava kötüyse:</b> koşu yerine 20-30 dk rahat yüz, zorlamadan.</p><label class="chk"><input type="checkbox" data-rep="${W}-${d}" data-v="2" ${S.rep[W+"-"+d]===2?"checked":""}>Hava kötüydü, yüzdüm</label><label class="chk"><input type="checkbox" data-rep="${W}-${d}" data-v="1" ${S.rep[W+"-"+d]===1?"checked":""}>Koşuyu bitiremedim</label>${S.rep[W+"-"+d]?'<p class="mut">Bu koşu antrenmanı sıradaki koşu gününde yine gelecek.</p>':""}`,rt=n=>n>27?"Koşu":`C25K hafta ${Math.ceil(n/3)}, koşu ${(n-1)%3+1}`;
- const D=[["Bench press ve barbell row",`${su("bp")}, row ${su("br")}`,tbl(["bp","br"],[["tri","3 x 12"],["lat","3 x 15"]])+(S.swim2?"<p><b>2. yüzme:</b> 20-30 dk rahat yüz</p>":"")],[S.rep[W+"-1"]===2?"Yüzme (koşu yerine)":rt(a),S.rep[W+"-1"]===2?"20-30 dk rahat":RUN[a-1]+". Hava kötüyse yüzme",rn(a,1)],["Squat ve omuz press",`${su("sq")}, omuz ${su("op")}`,tbl(["sq","op"],[["ext","3 x 12"],["lcu","3 x 12"]])],["Yüzme",swim(W),`<p>5 dk çok rahat yüzme</p><p><b>${swim(W)}</b></p><p>5 dk çok rahat yüzme</p>${W<3?'<p class="mut">100 metre zor gelirse 20 x 50 m yap.</p>':""}`],["Deadlift",su("dl"),tbl(["dl"],[["pd","4 x 10"],["bi","3 x 12"],["fw","3 x 30 m"]])],[S.rep[W+"-2"]===2?"Yüzme (koşu yerine)":rt(b),S.rep[W+"-2"]===2?"20-30 dk rahat":RUN[b-1]+". Hava kötüyse yüzme",rn(b,2)],["Dinlenme","Tam dinlenme","<p>Bugün boşsun, toparlan.</p>"]];
+function prog(){const C=cardio(W),rt=n=>n>27?"Koşu":`C25K hafta ${Math.ceil(n/3)}, koşu ${(n-1)%3+1}`,
+ cd=z=>{const q=W+"-"+z.d,r=z.t==="r";return[r?rt(z.n):"Yüzme",z.x?"Yapılmadı, sıradakine kaldı":r?RUN[z.n-1]:z.s,`<div class="seg" role="group" aria-label="Koşu ya da yüzme"><button data-c="${q}" data-t="r" aria-pressed="${r}">Koşu</button><button data-c="${q}" data-t="s" aria-pressed="${!r}">Yüzme</button></div>`+(r?`<p>5 dk tempolu yürüyüş</p><p><b>${RUN[z.n-1]}</b></p><p>5 dk yavaş yürüyüş</p>`:`<p>5 dk çok rahat yüzme</p><p><b>${z.s}</b></p><p>5 dk çok rahat yüzme</p>${z.s1?'<p class="mut">Zor gelirse aynı mesafeyi 50 metrelik parçalarla yüz.</p>':""}`)+`<label class="chk"><input type="checkbox" data-x="${q}" ${z.x?"checked":""}>Yapamadım ya da bitiremedim</label>${z.x?`<p class="mut">Bu antrenman sıradaki ${r?"koşuda":"yüzmede"} yine gelecek.</p>`:""}`]};
+ const D=[["Bench press ve barbell row",`${su("bp")}, row ${su("br")}`,tbl(["bp","br"],[["tri","3 x 12"],["lat","3 x 15"]])+(S.swim2?"<p><b>2. yüzme:</b> 20-30 dk rahat yüz</p>":"")],cd(C[0]),["Squat ve omuz press",`${su("sq")}, omuz ${su("op")}`,tbl(["sq","op"],[["ext","3 x 12"],["lcu","3 x 12"]])],cd(C[1]),["Deadlift",su("dl"),tbl(["dl"],[["pd","4 x 10"],["bi","3 x 12"],["fw","3 x 30 m"]])],cd(C[2]),["Dinlenme","Tam dinlenme","<p>Bugün boşsun, toparlan.</p>"]];
  const ws=addD(S.start,(W-1)*7),td=diff(today(),ws);
  return`<div class="top"><button data-w="-1" aria-label="Önceki hafta" ${W<2?"disabled":""}>&larr;</button><div><h1>Hafta ${W}</h1><div class="mut">${dm(ws)} – ${dm(addD(ws,6))}, ${TYPE[cy(W)].toLowerCase()}</div></div><button data-w="1" aria-label="Sonraki hafta" ${W>=N?"disabled":""}>&rarr;</button></div>`+D.map((d,i)=>`<details data-i="${W}-${i}" class="${i===td?"now":""}" ${(open_[W+"-"+i]??i===td)?"open":""}><summary><span class="d">${DAY[i]}${i===td?" (bugün)":""}</span><b>${d[0]}</b><span class="s">${d[1]}</span></summary><div class="in">${d[2]}</div></details>`).join("")+`<p class="mut">Mola: ana hareketlerde 2,5 dakika, asistanlarda 1,5 dakika. Seti bitirince alttaki düğmeye bas.</p><p class="mut">+ işareti en az o kadar tekrar demek. Form bozulmadan, bir tekrar daha çıkacakken bırak. Squat'ta emniyet barlarını kullan, bench'te barları kur ya da yanında biri olsun. Ağrı, göğüste baskı ya da baş dönmesi olursa dur.</p>`}
 const open_={};
@@ -114,7 +117,9 @@ function rTick(){const s=Math.max(0,Math.ceil((rEnd-Date.now())/1e3)),t=rt.query
  if(s>0&&s<=3&&s!==rSaid){rSaid=s;beep(660,.12);say(["","bir","iki","üç"][s])}
  if(!s){clearInterval(rIv);rEnd=0;rDone=1;beep(990,.7);say("Mola bitti, başla");try{navigator.vibrate?.([300,150,300])}catch(e){}unlock();rDraw()}}
 function rest(v){if(v==="x"){clearInterval(rIv);rEnd=rDone=0;unlock()}else if(v==="+"){if(rEnd)rEnd+=3e4;rSaid=0}else{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}try{speechSynthesis.speak(new SpeechSynthesisUtterance(" "))}catch(e){}rEnd=Date.now()+v*1e3;rSaid=rDone=0;clearInterval(rIv);rIv=setInterval(rTick,200);lock()}rDraw()}
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&rEnd){lock();rTick()}});
+// Yazılan son sayı, sayfa kapanırken de kaydolsun
+const flush=()=>{const a=document.activeElement;if(a?.dataset?.k)a.blur()};addEventListener("pagehide",flush);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)flush();if(!document.hidden&&rEnd){lock();rTick()}});
 let note="";
 function render(){rDraw();const a=document.activeElement?.dataset?.k;m.innerHTML=(ok?"":'<p class="card warn">Bu tarayıcı kayıt tutmuyor. Gizli pencere kapalıyken aç, yoksa yazdıkların silinir.</p>')+({p:prog,b:bes,k:kilo,a:ayar})[tab]();document.querySelectorAll("nav button").forEach(b=>b.dataset.tab===tab?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));if(a)m.querySelector(`[data-k="${a}"]`)?.focus()}
 const m=document.getElementById("m");
@@ -123,13 +128,13 @@ m.addEventListener("input",e=>{const k=e.target.dataset.k,p=k?.match(/^((?:base|
 m.addEventListener("change",e=>{const t=e.target,d=t.dataset;
  if(d.k){const p=d.k.split("."),l=p[p.length-1],emp=!t.value.trim(),rep=l==="r",body=p[0]==="w"||l==="w0"||l==="goal";let v=emp?null:num(t.value,body?30:0,body?300:rep?20:500);if(!emp&&(v==null||rep&&v%1||!/^\s*\d+([.,]\d+)?\s*$/.test(t.value))){t.classList.add("bad");t.setAttribute("aria-invalid","true");t.title="Geçerli bir sayı yaz";return}
   if(p[0]==="w"){if(v==null)delete S.w[p[1]];else S.w[p[1]]=v}else{let o=S;for(const x of p.slice(0,-1))o=o[x];o[l]=v}}
- else if(d.rep){if(t.checked)S.rep[d.rep]=+d.v;else delete S.rep[d.rep]}
+ else if(d.x){const c=S.c[d.x]||(S.c[d.x]={});if(t.checked)c.x=1;else delete c.x}
  else if("s2"in d)S.swim2=t.checked;
  else if("date"in d){if(isD(t.value))wd=t.value}
  else if("start"in d){if(isD(t.value)){const g=(new Date(t.value+"T12:00").getDay()+6)%7;S.start=addD(t.value,-g);W=curW()}}
  else if("imp"in d){const r=new FileReader;r.onload=()=>{try{const o=JSON.parse(r.result);if(!o||!o.base||!o.log)throw 0;S=clean(o);save();W=curW();note="Yedek yüklendi."}catch(x){note="Bu dosya bir yedek değil, hiçbir şey değişmedi."}render()};if(t.files[0])r.readAsText(t.files[0]);return}
  save();setTimeout(render,0)});
-document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;if(d.r)rest(d.r);else if(d.tab){tab=d.tab;note="";if(tab==="k")wd=today();render();scrollTo(0,0)}else if(d.w){W+=+d.w;render()}else if("exp"in d){const u=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:"application/json"})),a=document.createElement("a");a.href=u;a.download="spor-yedek-"+today()+".json";a.click();setTimeout(()=>URL.revokeObjectURL(u),2e3)}});
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;if(d.r)rest(d.r);else if(d.c){(S.c[d.c]||(S.c[d.c]={})).t=d.t;save();render();m.querySelector(`[data-c="${d.c}"][data-t="${d.t}"]`)?.focus()}else if(d.tab){tab=d.tab;note="";if(tab==="k")wd=today();render();scrollTo(0,0)}else if(d.w){W+=+d.w;render()}else if("exp"in d){const u=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:"application/json"})),a=document.createElement("a");a.href=u;a.download="spor-yedek-"+today()+".json";a.click();setTimeout(()=>URL.revokeObjectURL(u),2e3)}});
 if(!S.base.sq.kg&&!S.base.bp.kg&&!S.base.dl.kg&&!S.base.op.kg)tab="a";
 navigator.storage?.persist?.().catch(()=>{});render();
 </script></body></html>
